@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img"><title>Keyn Domingos</title>
+  <!-- Icono de marca: monograma KD claro sobre el degradado del kit (noche arriba a la izquierda, azul claro abajo a la derecha) -->
+  <defs><linearGradient id="luz" x1="0%" y1="25%" x2="100%" y2="100%">
+    <stop stop-color="#0D111B" offset="0"/><stop stop-color="#131A2B" offset=".49"/>
+    <stop stop-color="#526DA6" offset=".75"/><stop stop-color="#A8D9EE" offset="1"/>
+  </linearGradient></defs>
+  <rect width="512" height="512" rx="112" fill="url(#luz)"/>
+  <path fill="#F3EFE8" transform="translate(120 106) scale(.7426)" d="M0 0H34V158L176 0H217L101 121L229 292H184L77 147L34 192V292H0ZM155 142H224C309 142 366 195 366 270C366 348 309 404 226 404H62V384H140V326H169V384H226C287 384 325 338 325 270C325 205 287 164 224 164H172Z"/>
+</svg>

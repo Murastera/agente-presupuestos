@@ -1,0 +1,8 @@
+node_modules
+datos
+.env
+.git
+capturas
+pruebas
+modulos/*/ejemplos
+modulos/*/pruebas

@@ -1,0 +1,8 @@
+node_modules/
+datos/
+.env
+.DS_Store
+*.log
+# Las ampliaciones se guardan aquí y no se suben
+modulos/*
+!modulos/LEEME.md

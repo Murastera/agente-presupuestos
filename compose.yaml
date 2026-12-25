@@ -1,0 +1,26 @@
+# En un servidor. Antes: copia .env.example como .env y rellénalo.
+#   Con dominio propio y los puertos 80 y 443 libres:  docker compose --profile web up -d --build
+#   Si ya hay otro servidor web en la máquina:         docker compose up -d --build   (la app queda en 127.0.0.1:4100)
+name: agente-presupuestos
+services:
+  app:
+    build: .
+    restart: unless-stopped
+    environment:
+      CLAVE_ACCESO: ${CLAVE_ACCESO:?Falta CLAVE_ACCESO en el archivo .env}
+      TZ: ${ZONA_HORARIA:-Europe/Madrid}
+    ports: ["127.0.0.1:${PUERTO:-4100}:4100"]
+    volumes: ["datos:/datos"]
+    logging: { options: { max-size: 5m, max-file: "3" } }
+  web:
+    # Pone el candado (https) y lo renueva solo.
+    profiles: [web]
+    image: caddy:2-alpine
+    restart: unless-stopped
+    command: caddy reverse-proxy --from ${DOMINIO:-localhost} --to app:4100
+    ports: ["80:80", "443:443"]
+    volumes: ["caddy:/data"]
+    depends_on: [app]
+volumes:
+  datos:
+  caddy:

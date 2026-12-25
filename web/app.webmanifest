@@ -1,0 +1,1 @@
+{ "name": "Presupuestos", "short_name": "Presupuestos", "lang": "es", "start_url": "/", "display": "standalone", "background_color": "#f5f7fb", "theme_color": "#f5f7fb", "icons": [{ "src": "/marca.svg", "sizes": "any", "type": "image/svg+xml" }] }

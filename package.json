@@ -1,0 +1,25 @@
+{
+  "name": "agente-presupuestos",
+  "version": "1.0.0",
+  "description": "Describe un trabajo con tus palabras y la IA te prepara el presupuesto. Se instala en tu ordenador o en tu servidor.",
+  "type": "module",
+  "license": "MIT",
+  "author": "Keyn Domingos (Murastera)",
+  "engines": { "node": ">=22.13" },
+  "workspaces": ["modulos/*"],
+  "scripts": {
+    "prestart": "node servidor/requisitos.cjs",
+    "start": "node --disable-warning=ExperimentalWarning servidor/index.js",
+    "test": "node --disable-warning=ExperimentalWarning --test pruebas/*.test.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.25.0",
+    "fflate": "^0.8.4",
+    "nodemailer": "^11.2.1",
+    "pdfkit": "^0.21.0"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Murastera/agente-presupuestos.git"
+  }
+}
