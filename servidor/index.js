@@ -16,7 +16,7 @@ import { recuperarEnvios } from './presupuestos.js';
 const { ruta, Fallo, Archivo } = web;
 const raiz = join(import.meta.dirname, '..');
 const direccion = process.env.DIRECCION || '127.0.0.1';
-const puerto = Number(process.env.PUERTO || process.env.PORT || 4100);
+const pedido = process.env.PUERTO || process.env.PORT;
 const local = ['127.0.0.1', 'localhost', '::1'].includes(direccion);
 if (!local && (process.env.CLAVE_ACCESO || '').length < 10) {
   console.error('\nEn un servidor hace falta una contraseña de 10 letras o más en CLAVE_ACCESO. Sin ella, cualquiera podría entrar.\n');
@@ -71,23 +71,27 @@ ruta('GET', '/api/copia', () => {
   return new Archivo(Buffer.from(zipSync(archivos, { level: 1 })), 'application/zip', `Copia ${datos.hoy()}.zip`);
 });
 
-const url = `http://localhost:${puerto}`;
+let url;
 const abrir = () => {
   if (!local || process.env.SIN_NAVEGADOR || !process.stdout.isTTY) return;
   const [orden, args] = process.platform === 'darwin' ? ['open', [url]] : process.platform === 'win32' ? ['cmd', ['/c', 'start', '', url]] : ['xdg-open', [url]];
   spawn(orden, args, { stdio: 'ignore', detached: true }).on('error', () => {}).unref();
 };
-try {
-  const servidor = await web.arrancar({ puerto, direccion });
-  // Solo quien consigue la puerta retoma lo que quedó a medias: abrir la app dos veces no toca lo que está en marcha.
-  for (const f of alArrancar) f();
-  console.log(`\nLa app está abierta en ${url}\nPara cerrarla, pulsa Control + C.\n`);
-  abrir();
-  for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { servidor.close(); servidor.closeAllConnections(); datos.db.close(); process.exit(0); });
-} catch (e) {
-  if (e.code !== 'EADDRINUSE') throw e;
-  const suya = await fetch(url + '/api/salud').then((r) => r.ok, () => false);
+// Sin puerto pedido se prueban diez seguidos: si otro programa usa el 4100, la app se abre en el 4101.
+const puertos = pedido ? [Number(pedido)] : Array.from({ length: 10 }, (_, i) => 4100 + i);
+for (const p of puertos) {
+  url = `http://localhost:${p}`;
+  const suya = await fetch(url + '/api/salud', { signal: AbortSignal.timeout(2000) }).then(async (r) => (await r.json()).bien === true, () => false).catch(() => false);
   if (suya) { console.log(`\nLa app ya estaba abierta: ${url}\n`); abrir(); process.exit(0); }
-  console.error(`\nOtro programa usa la puerta ${puerto}. Prueba con otra:  PUERTO=${puerto + 1} npm start\n`);
-  process.exit(1);
 }
+let servidor;
+for (const p of puertos) {
+  url = `http://localhost:${p}`;
+  try { servidor = await web.arrancar({ puerto: p, direccion }); break; } catch (e) { if (e.code !== 'EADDRINUSE') throw e; }
+}
+if (!servidor) { console.error(`\nOtro programa usa el puerto ${puertos.join(', ')}. Prueba con otro:  PUERTO=4200 npm start\n`); process.exit(1); }
+// Solo la app que queda abierta retoma lo que estaba a medias: abrirla dos veces no toca lo que está en marcha.
+for (const f of alArrancar) f();
+console.log(`\nLa app está abierta en ${url}\nPara cerrarla, pulsa Control + C.\n`);
+abrir();
+for (const s of ['SIGINT', 'SIGTERM']) process.on(s, () => { servidor.close(); servidor.closeAllConnections(); datos.db.close(); process.exit(0); });

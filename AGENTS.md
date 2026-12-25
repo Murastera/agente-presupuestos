@@ -16,12 +16,12 @@ La persona que te lo pide puede no saber de informática. Háblale en su idioma,
    - Con git: `git clone https://github.com/Murastera/agente-presupuestos.git`
    - Sin git: descarga https://github.com/Murastera/agente-presupuestos/archive/refs/heads/main.zip, descomprímelo y cambia el nombre de la carpeta a `agente-presupuestos`.
 3. Dentro de la carpeta: `npm install --omit=dev --no-audit --no-fund`
-4. Arráncala en segundo plano, de forma que siga abierta cuando acabes: `npm start`
-5. Comprueba que `http://localhost:4100/api/salud` responde `{"bien":true}`.
-6. Abre `http://localhost:4100` en el navegador de la persona.
-7. Dile: que ya está, que para abrirla otro día haga doble clic en `Abrir.command` (Mac) o `Abrir.bat` (Windows) dentro de la carpeta, y que el primer paso en pantalla es «Conectar IA».
+4. Arráncala en segundo plano, de forma que siga abierta cuando acabes. En Mac y Linux: `nohup npm start > app.log 2>&1 &`. En Windows, en PowerShell: `Start-Process Abrir.bat`. La dirección sale escrita al arrancar: es `http://localhost:4100`, o el puerto siguiente si otro programa usa ese.
+5. Comprueba que esa dirección con `/api/salud` detrás responde `{"bien":true}`.
+6. Abre la dirección en el navegador de la persona.
+7. Dile: que ya está, que para abrirla otro día haga doble clic en `Abrir.command` (Mac) o `Abrir.bat` (Windows) dentro de la carpeta, que mientras la use deje abierta la ventana que sale, y que el primer paso en pantalla es «Conectar IA». Si el Mac no deja abrir el archivo: Ajustes del Sistema, Privacidad y seguridad, «Abrir igualmente».
 
-Si el puerto 4100 está ocupado por otro programa: `PUERTO=4101 npm start` (en PowerShell, `$env:PUERTO=4101; npm start`).
+**Para pararla:** Control + C en su ventana, o cerrarla. Si está en segundo plano, busca el proceso que escucha en su puerto (`lsof -ti tcp:4100 -sTCP:LISTEN`; en Windows, `Get-NetTCPConnection -LocalPort 4100 -State Listen`), comprueba que es `servidor/index.js` de esta carpeta y termina solo ese.
 
 ## En un servidor
 
@@ -43,14 +43,14 @@ Hace falta un servidor Linux con acceso por SSH y Docker con Compose. Si no hay 
 La persona tiene un archivo `facturas-vip.zip`, con una carpeta `facturas` dentro. Si no te dice dónde está, busca en Descargas.
 
 1. Encuentra dónde está instalada la app: suele ser `agente-presupuestos` en la carpeta personal, o el servidor.
-2. Descomprime el zip en `modulos/`, para que quede `modulos/facturas/servidor.js`. No toques `datos/`.
+2. Pide a la persona que descargue una copia en Ajustes, «Copia de seguridad». Luego descomprime el zip en `modulos/`, para que quede `modulos/facturas/servidor.js`. Si ya había una carpeta `modulos/facturas`, sustitúyela entera: así se actualiza. No toques `datos/`: ahí están las facturas.
 3. En un ordenador: `npm install --omit=dev --no-audit --no-fund`, para la app y vuelve a arrancarla. En un servidor: copia antes el zip con `scp` y ejecuta `docker compose up -d --build` (con `--profile web` si se instaló así).
-4. Comprueba que en el menú aparece «Facturas».
+4. Comprueba que en el menú aparece «Facturas». Sin navegador: `/modulos/facturas/app.js` responde 200. Si la persona ya tenía la página abierta, dile que la recargue.
 
 ## Actualizar
 
 1. Pide a la persona que descargue una copia en Ajustes, «Copia de seguridad».
-2. Con git: `git checkout package-lock.json && git pull`. Sin git: descarga el zip nuevo y copia los archivos encima, sin tocar `datos/`, `.env` ni `modulos/`.
+2. Para la app. Si no la paras, seguirá abierta la versión vieja. Con git: `git checkout package-lock.json && git pull`. Si git no deja porque hay archivos cambiados, son cambios de la persona: guárdalos con `git stash`, actualiza, recupéralos con `git stash pop` y dile qué ha pasado. Sin git: descarga el zip nuevo y copia los archivos encima, sin tocar `datos/`, `.env` ni `modulos/`.
 3. Repite `npm install --omit=dev --no-audit --no-fund` y arranca. En un servidor, `docker compose up -d --build` con las mismas opciones.
 
 ## Recuperar una copia
