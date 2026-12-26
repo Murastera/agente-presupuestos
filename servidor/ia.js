@@ -4,11 +4,11 @@ import { ajuste, guardarAjuste, secreto, guardarSecreto } from './datos.js';
 import { Fallo } from './servidor-web.js';
 
 const PRUEBAS = process.env.IA_URL_PRUEBAS; // solo para las pruebas automáticas
-// `modelo` prepara los presupuestos. `lectura` copia los datos de las facturas: es trabajo sencillo y repetido, y le basta uno barato.
+// Los modelos pequeños de cada casa: preparan bien un presupuesto y cuestan céntimos. En Ajustes se puede poner otro.
 export const PROVEEDORES = {
-  gemini: { nombre: 'Gemini', modelo: 'gemini-3.8-flash', lectura: 'gemini-3.8-flash', url: PRUEBAS || 'https://generativelanguage.googleapis.com' },
-  claude: { nombre: 'Claude', modelo: 'claude-opus-5-6', lectura: 'claude-haiku-5-5', url: PRUEBAS || 'https://api.anthropic.com' },
-  openai: { nombre: 'ChatGPT', modelo: 'gpt-6.2-sol', lectura: 'gpt-6-luna', url: PRUEBAS || 'https://api.openai.com' },
+  gemini: { nombre: 'Gemini', modelo: 'gemini-3.8-flash', url: PRUEBAS || 'https://generativelanguage.googleapis.com' },
+  claude: { nombre: 'Claude', modelo: 'claude-haiku-5-5', url: PRUEBAS || 'https://api.anthropic.com' },
+  openai: { nombre: 'ChatGPT', modelo: 'gpt-6-luna', url: PRUEBAS || 'https://api.openai.com' },
 };
 const LIMITE = 120000;
 
@@ -70,7 +70,7 @@ const ADAPTADORES = {
       try {
         r = await clienteClaude(clave).beta.messages.create({
           model: modelo, max_tokens: 16000, system: sistema, messages: [{ role: 'user', content: contenido }],
-          output_config: { effort: /haiku/.test(modelo) ? 'medium' : 'low', format: { type: 'json_schema', schema: esquema } },
+          output_config: { effort: 'medium', format: { type: 'json_schema', schema: esquema } },
           ...(!/haiku/.test(modelo) && { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' }), // si un filtro rechaza el texto por error, responde otro Claude. Haiku no lo tiene
         });
       } catch (e) { throw falloClaude(e); }
@@ -115,10 +115,10 @@ const ADAPTADORES = {
 
 export function estadoIA() {
   const a = ajuste('ia');
-  return a && secreto('ia') ? { proveedor: a.proveedor, nombre: PROVEEDORES[a.proveedor].nombre, modelo: a.modelo, lectura: a.lectura || PROVEEDORES[a.proveedor].lectura } : null;
+  return a && secreto('ia') ? { proveedor: a.proveedor, nombre: PROVEEDORES[a.proveedor].nombre, modelo: a.modelo } : null;
 }
 
-/** Sin clave nueva, cambia solo los modelos que lleguen en `d` y deja los demás. */
+/** Sin clave nueva, cambia solo el modelo. */
 export async function conectarIA(clave, d = {}) {
   clave = String(clave || '').trim();
   const antes = clave ? null : estadoIA();
@@ -126,24 +126,23 @@ export async function conectarIA(clave, d = {}) {
   if (!clave) throw new Fallo('Falta pegar la clave.');
   if (/[^\x21-\x7e]/.test(clave)) throw new Fallo('La clave tiene espacios o letras raras. Cópiala otra vez entera.');
   const proveedor = adivinar(clave);
-  const elegir = (k) => String(d[k] ?? antes?.[k] ?? '').trim() || PROVEEDORES[proveedor][k];
-  const modelo = elegir('modelo'), lectura = elegir('lectura');
-  if (![modelo, lectura].every((m) => /^[\w.:-]{2,80}$/.test(m))) throw new Fallo('El nombre del modelo no es válido.');
-  try { for (const m of new Set([modelo, lectura])) await ADAPTADORES[proveedor].probar(clave, m); } catch (e) {
+  const modelo = String(d.modelo ?? antes?.modelo ?? '').trim() || PROVEEDORES[proveedor].modelo;
+  if (!/^[\w.:-]{2,80}$/.test(modelo)) throw new Fallo('El nombre del modelo no es válido.');
+  try { await ADAPTADORES[proveedor].probar(clave, modelo); } catch (e) {
     if (e.codigo === 'ia-clave') throw new Fallo(`${PROVEEDORES[proveedor].nombre} dice que esta clave no vale. Cópiala otra vez entera, sin espacios.`, { codigo: 'ia-clave' });
     throw e;
   }
   guardarSecreto('ia', clave);
-  guardarAjuste('ia', { proveedor, modelo, lectura });
+  guardarAjuste('ia', { proveedor, modelo });
   return estadoIA();
 }
 export function desconectarIA() { guardarSecreto('ia', null); guardarAjuste('ia', null); }
 
-/** Pide algo a la IA y devuelve el objeto. Cada `parte` es {texto} o {mime, datos}. Con `leer` se usa el modelo barato. */
+/** Pide algo a la IA y devuelve el objeto. Cada `parte` es {texto} o {mime, datos}. */
 export async function pedirIA(peticion) {
   const estado = estadoIA();
   if (!estado) throw new Fallo('Falta conectar la IA.', { estado: 409, codigo: 'ia-sin-conectar' });
-  const texto = await ADAPTADORES[estado.proveedor].pedir(secreto('ia'), peticion.leer ? estado.lectura : estado.modelo, peticion);
+  const texto = await ADAPTADORES[estado.proveedor].pedir(secreto('ia'), estado.modelo, peticion);
   try {
     const o = JSON.parse(texto);
     if (o && typeof o === 'object') return o;

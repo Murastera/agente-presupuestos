@@ -10,12 +10,13 @@ Pega esto en una IA que pueda trabajar en tu ordenador, como Claude Code, Codex 
 
 ```
 Instala en este ordenador la aplicación https://github.com/Murastera/agente-presupuestos
-Lee su archivo AGENTS.md y sigue el apartado «En un ordenador».
-Hazlo tú todo. Pídeme permiso antes de instalar programas nuevos.
-Cuando funcione, ábrela en mi navegador y dime cómo volver a abrirla mañana.
+Lee su archivo AGENTS.md y sigue los apartados «En un ordenador» y «Acompañar a la persona».
+No sé de informática. Haz tú todo lo que puedas y pídeme permiso antes de instalar programas nuevos.
+Cuando esté abierta en mi navegador, ayúdame a conectar la IA y a hacer mi primer presupuesto.
+Dime un solo paso cada vez, con el nombre exacto del botón, y espera a que te diga que ya está.
 ```
 
-Para un servidor, cambia la segunda línea por «sigue el apartado "En un servidor"» y añade cómo se entra en él.
+La IA la instala y te acompaña paso a paso: la clave, tu logo y tu primer presupuesto. Los demás textos (conectar el correo, instalarla en un servidor o cambiarla) están en [keyn.cloud/facturas](https://keyn.cloud/facturas/).
 
 ## Instalarla a mano
 
@@ -42,7 +43,7 @@ En Linux o desde la terminal: `npm install` y `npm start`. Se abre en http://loc
 
 ## Qué hace falta
 
-- **Una clave de IA**, que se pega dentro de la aplicación. Vale una de estas: [Gemini](https://aistudio.google.com/apikey), [Claude](https://platform.claude.com/settings/keys) o [ChatGPT](https://platform.openai.com/api-keys). El uso va a tu cuenta.
+- **Una clave de IA**, que se pega dentro de la aplicación. Vale una de estas: [Gemini](https://aistudio.google.com/apikey), [Claude](https://platform.claude.com/settings/keys) o [ChatGPT](https://platform.openai.com/api-keys). El uso va a tu cuenta. De fábrica usa el modelo pequeño de cada una (con Claude, Haiku 5.5), que basta para esto y cuesta poco. Se cambia en Ajustes.
 - **Un correo**, solo si quieres enviar desde aquí. Gmail, iCloud y Yahoo piden una contraseña de aplicación. Con Outlook y Microsoft 365 se entra en la página de Microsoft ([cómo](#outlook-y-microsoft-365)).
 
 ## Outlook y Microsoft 365

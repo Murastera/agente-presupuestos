@@ -19,11 +19,53 @@ La persona que te lo pide puede no saber de informática. Háblale en su idioma,
 4. Arráncala en segundo plano, de forma que siga abierta cuando acabes. En Mac y Linux: `nohup npm start > app.log 2>&1 &`. En Windows, en PowerShell: `Start-Process Abrir.bat`. La dirección sale escrita al arrancar: es `http://localhost:4100`, o el puerto siguiente si otro programa usa ese.
 5. Comprueba que esa dirección con `/api/salud` detrás responde `{"bien":true}`.
 6. Abre la dirección en el navegador de la persona.
-7. Dile: que ya está, que para abrirla otro día haga doble clic en `Abrir.command` (Mac) o `Abrir.bat` (Windows) dentro de la carpeta, que mientras la use deje abierta la ventana que sale, y que el primer paso en pantalla es «Conectar IA». Si el Mac no deja abrir el archivo: Ajustes del Sistema, Privacidad y seguridad, «Abrir igualmente».
+7. Dile: que ya está, que para abrirla otro día haga doble clic en `Abrir.command` (Mac) o `Abrir.bat` (Windows) dentro de la carpeta y que mientras la use deje abierta la ventana que sale. Después sigue con «Acompañar a la persona». Si el Mac no deja abrir el archivo: Ajustes del Sistema, Privacidad y seguridad, «Abrir igualmente».
 
 **Para pararla:** Control + C en su ventana, o cerrarla. Si está en segundo plano, busca el proceso que escucha en su puerto (`lsof -ti tcp:4100 -sTCP:LISTEN`; en Windows, `Get-NetTCPConnection -LocalPort 4100 -State Listen`), comprueba que es `servidor/index.js` de esta carpeta y termina solo ese.
 
+## Acompañar a la persona
+
+La persona puede no haber hecho esto nunca. Quédate con ella hasta que tenga un presupuesto suyo en PDF.
+
+- **Un solo paso por mensaje.** Di qué pulsar, con el nombre exacto del botón, y espera a que diga que ya está.
+- Abre tú las páginas en su navegador (en Mac `open`, en Windows `start`, en Linux `xdg-open`).
+- Explica cada palabra rara en media línea. Una clave es la contraseña que conecta la app con la IA.
+- Si se pierde, pídele que te diga qué ve en la pantalla. Avísale antes de que no te mande capturas donde salga una clave o una contraseña.
+- Las claves y las contraseñas las pega ella en la app. Si te las escribe en el chat, no las uses ni las repitas: dile que cree otra y borre esa.
+- No pongas tarjetas, no aceptes condiciones y no crees cuentas por ella.
+
+### IA
+
+1. Pregúntale si ya paga la API de alguna de estas. Si no lo sabe, propón Claude. La suscripción a ChatGPT o a Claude no sirve para esto: la clave se paga aparte, por uso.
+2. Abre la página para crear la clave:
+   - Claude: https://platform.claude.com/settings/keys
+   - ChatGPT: https://platform.openai.com/api-keys
+   - Gemini: https://aistudio.google.com/apikey. Con clientes en Europa, Google pide la versión de pago.
+3. Acompáñala a crear la cuenta, añadir algo de saldo y crear la clave. Que ponga un límite de gasto si la página lo ofrece.
+4. En la app: «Conectar IA», pegar la clave, «Conectar IA». La app la prueba y avisa si algo falla.
+
+### Primer presupuesto
+
+1. Que cuente un trabajo suyo en «Nuevo presupuesto»: qué hay que hacer, para quién y los precios que sepa.
+2. Que revise lo marcado como estimado: son precios que ha puesto la IA.
+3. Que pulse el hueco del logo, arriba del documento, y elija su imagen. Que pulse también el nombre y el NIF de su empresa para escribirlos. Se quedan para los siguientes.
+4. Que lo descargue en PDF y lo mire.
+5. Si tiene su lista de precios en Excel, que la copie y la pegue en Tarifas.
+
+### Correo
+
+Solo si quiere enviar los presupuestos desde aquí, o usar Facturas. En la app: Ajustes, «Correo».
+
+- **Gmail:** hay que tener la verificación en dos pasos. Abre https://myaccount.google.com/apppasswords, que escriba el nombre «Presupuestos», pulse «Crear» y pegue en la app las 16 letras. Si la página dice que no está disponible, falta la verificación en dos pasos o lo ha bloqueado su empresa.
+- **Hostinger:** la contraseña de ese buzón.
+- **iCloud:** https://account.apple.com, «Inicio de sesión y seguridad», «Contraseñas para apps».
+- **Yahoo:** https://login.yahoo.com/account/security, contraseña de aplicación.
+- **Outlook, Hotmail o Microsoft 365:** se entra en la página de Microsoft con un código. Si la app pide el «Id. de la aplicación», ayúdala a conseguirlo con los pasos de README.md, «Outlook y Microsoft 365», uno a uno. Avísala antes de que Microsoft pide una cuenta de Azure. Si no la quiere abrir, puede usar otro correo o descargar el PDF y enviarlo ella.
+- **Otro:** busca los servidores IMAP y SMTP de su proveedor en la ayuda oficial y díctaselos.
+
 ## En un servidor
+
+Lo que tienes que saber, preguntado de uno en uno: la dirección IP, el usuario para entrar y si tiene dominio. Si no sabe dónde está, dile en qué página de su proveedor se ve. Para entrar, usa una clave SSH: si no hay ninguna, créala y dile dónde pegar la parte pública. No le pidas la contraseña del servidor en el chat. Si hay que apuntar un dominio, guíala por el panel donde lo compró.
 
 Hace falta un servidor Linux con acceso por SSH y Docker con Compose. Si no hay Docker, instálalo con la guía oficial: https://docs.docker.com/engine/install/
 
@@ -36,7 +78,7 @@ Hace falta un servidor Linux con acceso por SSH y Docker con Compose. Si no hay 
    - Libres: `docker compose --profile web up -d --build`. Pone la app con https.
    - Ocupados por otro servidor web: `docker compose up -d --build`. La app queda en `127.0.0.1:4100`. Añade ese destino al servidor web que ya hay, con https, y que pase las cabeceras `Host` original y `X-Forwarded-Proto` (en Nginx, `proxy_set_header Host $host;` y `proxy_set_header X-Forwarded-Proto $scheme;`; en Apache, `ProxyPreserveHost On`). Sin ellas no deja entrar. No pares ni cambies los otros servicios.
 5. Comprueba que `https://<DOMINIO>/api/salud` responde `{"bien":true}`.
-6. Da a la persona la dirección y la contraseña, y dile que la guarde. También está en el archivo `.env` del servidor.
+6. Da a la persona la dirección. La contraseña está en el archivo `.env` del servidor: dale la orden para verla y dile que la guarde en su gestor de contraseñas.
 
 ## Añadir Facturas (ampliación VIP)
 
@@ -46,6 +88,7 @@ La persona tiene un archivo `facturas-vip.zip`, con una carpeta `facturas` dentr
 2. Pide a la persona que descargue una copia en Ajustes, «Copia de seguridad». Luego descomprime el zip en `modulos/`, para que quede `modulos/facturas/servidor.js`. Si ya había una carpeta `modulos/facturas`, sustitúyela entera: así se actualiza. No toques `datos/`: ahí están las facturas.
 3. En un ordenador: `npm install --omit=dev --no-audit --no-fund`, para la app y vuelve a arrancarla. En un servidor: copia antes el zip con `scp` y ejecuta `docker compose up -d --build` (con `--profile web` si se instaló así).
 4. Comprueba que en el menú aparece «Facturas». Sin navegador: `/modulos/facturas/app.js` responde 200. Si la persona ya tenía la página abierta, dile que la recargue.
+5. Acompáñala con la primera: «Subir archivos» con una factura en PDF, o «Buscar en el correo» si ya lo tiene conectado. Lo que sale en amarillo se revisa con el original al lado, y solo suma lo confirmado. Para probar sin datos suyos hay seis inventadas en `modulos/facturas/ejemplos`.
 
 ## Actualizar
 
@@ -71,6 +114,6 @@ Para la app. Cambia el nombre de la carpeta `datos` a `datos-anterior`: no mezcl
 - La IA nunca hace las cuentas ni envía nada: prepara, y la persona revisa.
 - Lo que escribe la gente se pone en pantalla como texto, nunca como HTML.
 - El aspecto: franja azul arriba, tarjetas blancas sin sombra sobre gris, tablas con columnas, botón principal negro y el nombre dentro de cada campo. Los colores y los radios están al principio de `web/app.css`; no pongas otros sueltos.
-- Cada tarea usa su modelo (`servidor/ia.js`): uno potente para los presupuestos y uno barato para leer facturas. Se cambian en Ajustes.
+- El modelo está en `servidor/ia.js`: el pequeño de cada proveedor, que basta para presupuestos y facturas y cuesta poco. Con Claude es Haiku 5.5. Si a alguien se le queda corto, en Ajustes, «Modelo», puede escribir `claude-sonnet-5-6`.
 - Las instrucciones para la IA están en `servidor/presupuestos.js`, en `SISTEMA`.
 - Después de un cambio: `npm test`, arranca y prueba en el navegador lo que has tocado, en ordenador y en móvil.

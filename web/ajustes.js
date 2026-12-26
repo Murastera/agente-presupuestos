@@ -12,9 +12,8 @@ export function panelIA(alConectar) {
   const pintar = () => {
     const ia = app.estado.ia;
     if (ia && !alConectar) {
-      const modelo = (nombre, clave, ayuda) => { const c = entrada(nombre, { valor: ia[clave], ayuda, alSalir: async (v) => { try { poner(await api('PUT', 'ia', { [clave]: v })); c.campo.value = app.estado.ia[clave]; aviso('Modelo cambiado'); } catch (e) { c.error(e.message); } } }); return c; };
-      caja.replaceChildren(h('p.conectado', {}, icono('checkmark_circle'), `Conectada con ${ia.nombre}`), modelo('Modelo para los presupuestos', 'modelo', 'Solo hace falta cambiarlo si el proveedor retira el actual.'),
-        app.estado.modulos.some((m) => m.id === 'facturas') ? modelo('Modelo para leer facturas', 'lectura', 'Uno rápido y barato. La app comprueba después que las sumas cuadren.') : '', h('div.fila', {}, boton('Desconectar', { onclick: async () => { try { poner(await api('DELETE', 'ia')); pintar(); aviso('IA desconectada'); } catch (e) { fallo(e); } } })));
+      const c = entrada('Modelo', { valor: ia.modelo, ayuda: 'No hace falta tocarlo. Vacío, vuelve al recomendado.', alSalir: async (v) => { try { poner(await api('PUT', 'ia', { modelo: v })); c.campo.value = app.estado.ia.modelo; aviso('Modelo cambiado'); } catch (e) { c.error(e.message); } } });
+      caja.replaceChildren(h('p.conectado', {}, icono('checkmark_circle'), `Conectada con ${ia.nombre}`), c, h('div.fila', {}, boton('Desconectar', { onclick: async () => { try { poner(await api('DELETE', 'ia')); pintar(); aviso('IA desconectada'); } catch (e) { fallo(e); } } })));
       return;
     }
     const clave = entrada('Clave de la IA', { tipo: 'password', autocomplete: 'off', vacio: 'Pega aquí la clave', ayuda: 'Se guarda cifrada en este ordenador o servidor. Cada uso va a tu cuenta.' });
@@ -119,7 +118,13 @@ export async function subirLogo(archivo) {
     poner(await api('PUT', 'logo', png)); aviso('Logo guardado');
   } catch (x) { x.codigo !== undefined ? fallo(x) : aviso('Ese archivo no es una imagen que se pueda usar.', { malo: true }); } finally { URL.revokeObjectURL(url); }
 }
-export const elegirArchivo = (tipos, hacer, varios) => { const i = h('input', { type: 'file', accept: tipos, multiple: varios }); i.addEventListener('change', () => i.files.length && hacer(varios ? [...i.files] : i.files[0])); i.click(); };
+// Tiene que estar puesto en la página: suelto, Safari no avisa de que se ha elegido un archivo.
+const selectorArchivo = h('input', { type: 'file', hidden: true });
+export const elegirArchivo = (tipos, hacer, varios) => {
+  selectorArchivo.accept = tipos; selectorArchivo.multiple = Boolean(varios); selectorArchivo.value = '';
+  selectorArchivo.onchange = () => { const a = [...selectorArchivo.files]; if (a.length) hacer(varios ? a : a[0]); };
+  document.body.append(selectorArchivo); selectorArchivo.click();
+};
 
 export const guardarEmpresa = async (d) => { poner(await api('PATCH', 'empresa', d)); pintarMarca(); return app.estado; };
 const COLORES = [['#2f54c4', 'Azul'], ['#0b1020', 'Tinta'], ['#0f6b5c', 'Verde'], ['#a3391f', 'Teja'], ['#6b3fa0', 'Violeta'], ['#8a5a00', 'Ocre']];
