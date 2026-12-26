@@ -8,6 +8,7 @@ import * as datos from './datos.js';
 import * as web from './servidor-web.js';
 import * as ia from './ia.js';
 import * as correo from './correo.js';
+import { idApp } from './microsoft.js';
 import * as dinero from '../comun/dinero.js';
 import * as exportar from './exportar.js';
 import { archivoLogo } from './pdf.js';
@@ -39,7 +40,7 @@ for (const m of existsSync(carpetaModulos) ? readdirSync(carpetaModulos).sort() 
 }
 
 // ---------- Ajustes ----------
-const estado = () => ({ empresa: datos.ajuste('empresa', {}), logo: existsSync(archivoLogo) ? Math.trunc(statSync(archivoLogo).mtimeMs) : null, ia: ia.estadoIA(), correo: correo.estadoCorreo(), buzones: Object.entries(correo.BUZONES).map(([id, b]) => ({ id, nombre: b.nombre })), modulos, conClave: Boolean(process.env.CLAVE_ACCESO), hoy: datos.hoy() });
+const estado = () => ({ empresa: datos.ajuste('empresa', {}), logo: existsSync(archivoLogo) ? Math.trunc(statSync(archivoLogo).mtimeMs) : null, ia: ia.estadoIA(), correo: correo.estadoCorreo(), buzones: correo.PROVEEDORES_CORREO, microsoft: Boolean(idApp()), modulos, conClave: Boolean(process.env.CLAVE_ACCESO), hoy: datos.hoy() });
 ruta('GET', '/api/estado', estado);
 ruta('PATCH', '/api/empresa', ({ cuerpo }) => {
   const e = datos.ajuste('empresa', {});
@@ -56,9 +57,11 @@ ruta('PUT', '/api/logo', ({ cuerpo }) => {
   writeFileSync(archivoLogo, cuerpo); return estado();
 });
 ruta('DELETE', '/api/logo', () => { rmSync(archivoLogo, { force: true }); return estado(); });
-ruta('PUT', '/api/ia', async ({ cuerpo }) => { await ia.conectarIA(cuerpo.clave, cuerpo.modelo); return estado(); });
+ruta('PUT', '/api/ia', async ({ cuerpo }) => { await ia.conectarIA(cuerpo.clave, cuerpo); return estado(); });
 ruta('DELETE', '/api/ia', () => { ia.desconectarIA(); return estado(); });
 ruta('PUT', '/api/correo', async ({ cuerpo }) => { await correo.conectarCorreo(cuerpo); return estado(); });
+ruta('POST', '/api/correo/microsoft', ({ cuerpo }) => correo.empezarMicrosoft(cuerpo?.id));
+ruta('POST', '/api/correo/microsoft/seguir', async () => ((await correo.seguirMicrosoft()) ? estado() : { esperando: true }));
 ruta('DELETE', '/api/correo', () => { correo.desconectarCorreo(); return estado(); });
 
 /** Copia de seguridad: la base y los archivos, sin la llave de las contraseñas. */

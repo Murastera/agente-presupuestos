@@ -1,5 +1,5 @@
 // La lista de presupuestos y el papel donde se editan.
-import { h, api, boton, botonIcono, campo, campoNumero, campoFecha, selector, aviso, fallo, dialogo, menu, buscador, vacio, esqueleto, trabajando, entrada, icono, iconoColor, pastilla, nombresEstado, fecha, cuando, descargar } from './piezas.js';
+import { h, api, boton, botonIcono, campo, campoNumero, campoFecha, selector, aviso, fallo, dialogo, menu, buscador, vacio, esqueleto, trabajando, entrada, inicial, cifra, tabla, icono, iconoColor, pastilla, nombresEstado, fecha, cuando, descargar } from './piezas.js';
 import { euros, importeLinea, totales, porcentaje } from '/comun/dinero.js';
 import { app, ir } from './app.js';
 import { pedirConexion, guardarEmpresa, subirLogo, elegirArchivo } from './ajustes.js';
@@ -34,23 +34,22 @@ export async function lista(caja, { q, cambia }) {
     try { const p = await api('POST', 'presupuestos/ia', { texto: t }); if (d.parado) return; borrador = ''; d.cerrar('ya'); ir('presupuestos', { id: p.id }); } catch (e) { if (d.parado) return; d.cerrar('ya'); if (['ia-clave', 'ia-sin-conectar'].includes(e.codigo)) await app.refrescar().catch(() => {}); fallo(e); }
   }
 
-  const cuerpo = h('div.lista');
+  const cuerpo = tabla('t-presupuestos', ['Cliente', 'Número', 'Fecha', 'Estado', 'Total']);
   const pintar = (v, t) => {
-    let mes = '';
-    cuerpo.replaceChildren(...(v.length ? v.map((p) => {
-      return h('a.renglon', { href: `#/presupuestos/${p.id}${location.hash.includes('?') ? '?' + location.hash.split('?')[1] : ''}` }, h('span.r-principal', {}, h('strong', {}, p.cliente || 'Sin cliente'), h('span', {}, p.titulo || 'Sin título')), h('span.r-dato', {}, h('span', {}, p.numero), h('span', {}, fecha(p.fecha))), pastilla(p.estado), h('span.r-dinero', {}, p.faltan ? h('em', {}, 'Faltan precios') : euros(p.total)));
-    }) : [h('p.nada', {}, t ? `Nada con «${t}».` : 'No hay presupuestos en este estado.')]));
+    cuerpo.poner(v.map((p) => {
+      return h('a.renglon', { href: `#/presupuestos/${p.id}${location.hash.includes('?') ? '?' + location.hash.split('?')[1] : ''}` }, inicial(p.cliente), h('span.r-principal', {}, h('strong', {}, p.cliente || 'Sin cliente'), h('span', {}, p.titulo || 'Sin título')), h('span.r-dato', {}, h('span', {}, p.numero), h('span', {}, fecha(p.fecha))), h('span.con-estado', {}, pastilla(p.estado)), h('span.r-dinero', {}, p.faltan ? h('em', {}, 'Faltan precios') : euros(p.total)));
+    }), 'presupuesto', 'presupuestos', t ? `Nada con «${t}».` : 'No hay presupuestos en este estado.');
   };
   pintar(filas, texto);
   const filtros = [{ valor: '', texto: 'Todos' }, ...['borrador', 'enviado', 'aceptado', 'rechazado', 'caducado', 'eliminado'].map((e) => ({ valor: e, texto: nombresEstado[e] + (e === 'eliminado' ? 's' : ''), color: e }))];
-  const exportarBoton = boton('Exportar', { ico: 'arrow_download', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => menu(exportarBoton, [{ texto: 'Excel', ico: 'table', valor: 'xlsx' }, { texto: 'CSV', ico: 'document_pdf', valor: 'csv' }].map((o) => ({ ...o, ico: 'table' })), (f) => descargar('presupuestos/exportar?' + new URLSearchParams({ formato: f, estado, q: leerQ() }))) });
+  const exportarBoton = boton('Exportar', { ico: 'arrow_download', clase: 'gris', 'aria-haspopup': 'menu', 'aria-expanded': 'false', onclick: () => menu(exportarBoton, [{ texto: 'Excel', ico: 'table', valor: 'xlsx' }, { texto: 'CSV', ico: 'document_pdf', valor: 'csv' }].map((o) => ({ ...o, ico: 'table' })), (f) => descargar('presupuestos/exportar?' + new URLSearchParams({ formato: f, estado, q: leerQ() }))) });
   const leerQ = () => cuerpo.dataset.q ?? texto;
 
   caja.replaceChildren(h('div.pagina', {},
     h('header.cabecera', {}, h('h1', {}, 'Presupuestos'), boton('En blanco', { ico: 'add', onclick: async (e) => { try { const p = await api('POST', 'presupuestos', {}); ir('presupuestos', { id: p.id }); } catch (x) { fallo(x); } } })),
     h('section.encargo', { 'aria-label': 'Presupuesto con IA' }, h('label', { for: 'encargo' }, 'Nuevo presupuesto'), area, h('div.encargo-pie', {}, h('div.ejemplos', {}, hay ? '' : EJEMPLOS.map(([n, t]) => h('button', { type: 'button', onclick: () => { area.value = borrador = t; area.focus(); } }, n))), bCrear)),
     hay ? '' : primerosPasos(caja, q),
-    hay ? [h('div.sumas', {}, [['Pendiente de respuesta', 'enviado', suma((p) => p.estado === 'enviado')], [`Aceptado en ${anio}`, 'aceptado', suma((p) => p.estado === 'aceptado' && p.fecha.startsWith(anio))]].map(([n, e, s]) => h('button', { type: 'button', onclick: () => ir('presupuestos', { q: { estado: estado === e ? '' : e } }), 'aria-pressed': String(estado === e) }, h('span', {}, n), h('strong', {}, euros(s))))),
+    hay ? [h('div.sumas', {}, [['Pendiente de respuesta', 'enviado', suma((p) => p.estado === 'enviado')], [`Aceptado en ${anio}`, 'aceptado', suma((p) => p.estado === 'aceptado' && p.fecha.startsWith(anio))]].map(([n, e, s]) => h('button', { type: 'button', onclick: () => ir('presupuestos', { q: { estado: estado === e ? '' : e } }), 'aria-pressed': String(estado === e) }, h('span', {}, n), cifra(s)))),
       h('div.fila-busca', {}, buscador({ valor: texto, vacio: 'Buscar cliente, trabajo o número', alBuscar: async (t) => { try { const v = await pedir(t); cuerpo.dataset.q = t; ir('presupuestos', { q: { estado, q: t }, callado: true }); pintar(v, t); } catch (e) { fallo(e); } }, filtros, filtro: estado, alFiltrar: (v) => ir('presupuestos', { q: { estado: v, q: leerQ() } }) }), exportarBoton), cuerpo] : ''));
 }
 

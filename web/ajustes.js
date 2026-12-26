@@ -12,8 +12,9 @@ export function panelIA(alConectar) {
   const pintar = () => {
     const ia = app.estado.ia;
     if (ia && !alConectar) {
-      const modelo = entrada('Modelo', { valor: ia.modelo, ayuda: 'Solo hace falta cambiarlo si el proveedor retira el actual.', alSalir: async (v) => { try { poner(await api('PUT', 'ia', { modelo: v })); aviso('Modelo cambiado'); } catch (e) { modelo.error(e.message); } } });
-      caja.replaceChildren(h('p.conectado', {}, icono('checkmark_circle'), `Conectada con ${ia.nombre}`), modelo, h('div.fila', {}, boton('Desconectar', { onclick: async () => { try { poner(await api('DELETE', 'ia')); pintar(); aviso('IA desconectada'); } catch (e) { fallo(e); } } })));
+      const modelo = (nombre, clave, ayuda) => { const c = entrada(nombre, { valor: ia[clave], ayuda, alSalir: async (v) => { try { poner(await api('PUT', 'ia', { [clave]: v })); c.campo.value = app.estado.ia[clave]; aviso('Modelo cambiado'); } catch (e) { c.error(e.message); } } }); return c; };
+      caja.replaceChildren(h('p.conectado', {}, icono('checkmark_circle'), `Conectada con ${ia.nombre}`), modelo('Modelo para los presupuestos', 'modelo', 'Solo hace falta cambiarlo si el proveedor retira el actual.'),
+        app.estado.modulos.some((m) => m.id === 'facturas') ? modelo('Modelo para leer facturas', 'lectura', 'Uno rápido y barato. La app comprueba después que las sumas cuadren.') : '', h('div.fila', {}, boton('Desconectar', { onclick: async () => { try { poner(await api('DELETE', 'ia')); pintar(); aviso('IA desconectada'); } catch (e) { fallo(e); } } })));
       return;
     }
     const clave = entrada('Clave de la IA', { tipo: 'password', autocomplete: 'off', vacio: 'Pega aquí la clave', ayuda: 'Se guarda cifrada en este ordenador o servidor. Cada uso va a tu cuenta.' });
@@ -37,9 +38,35 @@ const AYUDAS = {
   icloud: ['Apple da una contraseña específica para apps, en «Inicio de sesión y seguridad».', 'https://account.apple.com'],
   yahoo: ['Yahoo da una contraseña de aplicación, en «Seguridad de la cuenta».', 'https://login.yahoo.com/account/security'],
   hostinger: ['La contraseña de ese buzón, la misma que en el correo web de Hostinger.'],
+  microsoft: ['Entras en la página de Microsoft con tu cuenta de siempre. La app no ve tu contraseña.'],
   otro: ['Los servidores los da tu proveedor de correo.'],
 };
-const adivinar = (d) => (/@(gmail|googlemail)\./.test(d) ? 'gmail' : /@(icloud|me|mac)\./.test(d) ? 'icloud' : /@(yahoo|ymail)\./.test(d) ? 'yahoo' : null);
+const adivinar = (d) => (/@(gmail|googlemail)\./.test(d) ? 'gmail' : /@(icloud|me|mac)\./.test(d) ? 'icloud' : /@(yahoo|ymail)\./.test(d) ? 'yahoo' : /@(outlook|hotmail|live|msn)\./.test(d) ? 'microsoft' : null);
+const GUIA_MICROSOFT = 'https://github.com/Murastera/agente-presupuestos#outlook-y-microsoft-365';
+/** El código, el enlace a Microsoft y la espera hasta que la persona ha entrado. */
+async function entrarMicrosoft(caja, id, alEntrar, volver) {
+  const { codigo, web, cada } = await api('POST', 'correo/microsoft', { id });
+  const estado = h('div.espera-microsoft', { role: 'status' }), copiar = () => navigator.clipboard?.writeText(codigo).then(() => aviso('Código copiado'), () => {});
+  const abrir = h('a.btn.principal', { href: web, target: '_blank', rel: 'noopener', onclick: copiar }, h('span', {}, navigator.clipboard ? 'Copiar código y abrir Microsoft' : 'Abrir Microsoft'), icono('open'));
+  const mirar = async (espera) => {
+    estado.replaceChildren(h('i.punto-vivo'), h('span', {}, 'Esperando a que entres en Microsoft'));
+    await new Promise((ok) => setTimeout(ok, espera));
+    if (!estado.isConnected) return; // se ha cerrado el panel
+    try {
+      const e = await api('POST', 'correo/microsoft/seguir', {});
+      if (!estado.isConnected) return;
+      if (e.esperando) return void mirar(cada * 1000);
+      poner(e); aviso('Correo conectado'); alEntrar();
+    } catch (x) {
+      if (!estado.isConnected) return;
+      const otro = x.codigo === 'microsoft';
+      estado.replaceChildren(h('div.revisar.malo', {}, icono('warning'), h('p', {}, x.message)), boton(otro ? 'Pedir otro código' : 'Comprobar otra vez', { onclick: () => (otro ? entrarMicrosoft(caja, id, alEntrar, volver).catch(fallo) : mirar(0)) }));
+    }
+  };
+  caja.replaceChildren(h('p', {}, 'Pega este código en la página de Microsoft y entra con tu cuenta.'), h('output.codigo', { 'aria-label': 'Código para Microsoft' }, codigo), abrir, estado, h('div.fila', {}, boton('Cancelar', { onclick: volver })));
+  abrir.focus();
+  mirar(cada * 1000);
+}
 export function panelCorreo(alConectar) {
   const caja = h('div.panel-conexion');
   const pintar = () => {
@@ -50,23 +77,28 @@ export function panelCorreo(alConectar) {
     }
     let proveedor = 'gmail', elegido = false;
     const dir = entrada('Tu correo', { tipo: 'email', autocomplete: 'off', vacio: 'hola@tuempresa.es' });
-    const cual = selector(proveedor, [...app.estado.buzones.map((b) => [b.id, b.nombre]), ['otro', 'Otro']], (v) => { proveedor = v; elegido = true; ayudar(); }, { nombre: 'Proveedor de correo' });
+    const cual = selector(proveedor, [...app.estado.buzones, ['otro', 'Otro']], (v) => { proveedor = v; elegido = true; ayudar(); }, { nombre: 'Proveedor de correo' });
     const clave = entrada('Contraseña', { tipo: 'password', autocomplete: 'off' });
     const salida = entrada('Servidor de salida (SMTP)', { vacio: 'smtp.ejemplo.es' }), pSalida = entrada('Puerto', { valor: '465', inputmode: 'numeric' }), llega = entrada('Servidor de entrada (IMAP)', { vacio: 'imap.ejemplo.es' }), pLlega = entrada('Puerto', { valor: '993', inputmode: 'numeric' });
+    const idMs = entrada('Id. de la aplicación en Microsoft', { autocomplete: 'off', spellcheck: 'false', vacio: '00000000-0000-0000-0000-000000000000', ayuda: 'Solo hace falta la primera vez.' }), pideId = h('div.grupo', {}, idMs, enlace(GUIA_MICROSOFT, 'Cómo conseguirlo'));
+    const nota = h('p.nota-ayuda', {}, 'La contraseña se guarda cifrada. La app lee y envía, nunca borra.'), b = boton('Conectar correo', { clase: 'principal', type: 'submit' });
     const servidores = h('div.servidores', {}, salida, pSalida, llega, pLlega), ayuda = h('p.nota-ayuda');
-    const ayudar = () => { const [t, u] = AYUDAS[proveedor]; ayuda.replaceChildren(t + ' ', u ? enlace(u, 'Crear contraseña') : ''); servidores.hidden = proveedor !== 'otro'; clave.querySelector('label').textContent = ['gmail', 'icloud', 'yahoo'].includes(proveedor) ? 'Contraseña de aplicación' : 'Contraseña del buzón'; };
+    const ayudar = () => { const [t, u] = AYUDAS[proveedor]; ayuda.replaceChildren(t + ' ', u ? enlace(u, 'Crear contraseña') : ''); servidores.hidden = proveedor !== 'otro'; clave.querySelector('label').textContent = ['gmail', 'icloud', 'yahoo'].includes(proveedor) ? 'Contraseña de aplicación' : 'Contraseña del buzón';
+      const ms = proveedor === 'microsoft';
+      clave.hidden = ms; dir.hidden = ms && elegido; pideId.hidden = !ms || app.estado.microsoft; nota.textContent = ms ? 'El permiso se guarda cifrado y lo puedes quitar en tu cuenta de Microsoft. La app lee y envía, nunca borra.' : 'La contraseña se guarda cifrada. La app lee y envía, nunca borra.';
+      b.querySelector('span').textContent = ms ? 'Entrar con Microsoft' : 'Conectar correo'; };
     dir.campo.addEventListener('input', () => { const a = adivinar(dir.campo.value); if (a && !elegido) { proveedor = a; cual.poner(a); ayudar(); } });
     ayudar();
-    const b = boton('Conectar correo', { clase: 'principal', type: 'submit' });
     caja.replaceChildren(h('form', { novalidate: true, onsubmit: async (e) => {
       e.preventDefault();
       await trabajando(b, 'Comprobando', async () => {
         try {
+          if (proveedor === 'microsoft') return await entrarMicrosoft(caja, idMs.campo.value, () => (alConectar ? alConectar() : pintar()), pintar);
           poner(await api('PUT', 'correo', { direccion: dir.campo.value, proveedor, clave: clave.campo.value, smtp: [salida.campo.value, pSalida.campo.value], imap: [llega.campo.value, pLlega.campo.value] }));
           aviso('Correo conectado'); alConectar ? alConectar() : pintar();
-        } catch (x) { ({ direccion: dir, servidor: salida }[x.codigo] || clave).error(x.message); }
+        } catch (x) { if (proveedor === 'microsoft') return pideId.hidden ? fallo(x) : idMs.error(x.message); ({ direccion: dir, servidor: salida }[x.codigo] || clave).error(x.message); }
       });
-    } }, dir, h('div.grupo', {}, h('span.rotulo', {}, 'Proveedor'), cual), ayuda, servidores, clave, h('p.nota-ayuda', {}, 'La contraseña se guarda cifrada. La app lee y envía, nunca borra.'), h('div.fila', {}, b)));
+    } }, dir, h('div.grupo', {}, h('span.rotulo', {}, 'Proveedor'), cual), ayuda, servidores, clave, pideId, nota, h('div.fila', {}, b)));
   };
   pintar();
   return caja;
@@ -102,10 +134,10 @@ export function ajustes(caja) {
   pintarLogo();
   const colores = h('div.colores', { role: 'radiogroup', 'aria-label': 'Color de los documentos' }, COLORES.map(([c, n]) => { const b = h('button', { type: 'button', role: 'radio', 'aria-label': n, 'aria-checked': String((e.color || '#2f54c4') === c), onclick: () => { colores.querySelectorAll('button').forEach((x) => x.setAttribute('aria-checked', String(x === b))); guardar({ color: c }, 'Color guardado'); } }); b.style.setProperty('--c', c); return b; }));
   const bloque = (ico, titulo, ...x) => h('section.bloque', {}, h('h2', {}, iconoColor(ico), titulo), h('div', {}, x));
-  caja.replaceChildren(h('div.pagina.estrecha', {}, h('header.cabecera', {}, h('h1', {}, 'Ajustes')),
+  caja.replaceChildren(h('div.pagina', {}, h('header.cabecera', {}, h('h1', {}, 'Ajustes')), h('div.dos-columnas', {}, h('div', {},
     bloque('ia', 'Inteligencia artificial', panelIA()),
     bloque('correo', 'Correo', panelCorreo()),
+    bloque('carpeta', 'Copia de seguridad', h('p', {}, 'Un archivo con todos tus datos. Las contraseñas no van dentro.'), h('div.fila', {}, boton('Descargar copia', { ico: 'arrow_download', onclick: () => descargar('copia') }), app.estado.conClave ? boton('Cerrar sesión', { ico: 'sign_out', onclick: () => api('POST', 'salir', {}).then(() => location.reload(), fallo) }) : ''))), h('div', {},
     bloque('empresa', 'Tu empresa', logo, h('div.dos', {}, dato('Nombre', 'nombre'), dato('NIF', 'nif'), dato('Dirección', 'direccion', { tipo: 'area', rows: 2 }), dato('Teléfono', 'telefono', { inputmode: 'tel' }), dato('Correo', 'email'), dato('Web', 'web')), dato('Actividad', 'actividad', { ayuda: 'Ayuda a la IA a poner bien las partidas. Ejemplo: reformas de baños y cocinas.' })),
-    bloque('condiciones', 'Presupuestos', h('div.tres', {}, cifra('IVA habitual', 'iva', 2100, { porciento: true, min: 0, max: 10000 }), cifra('Retención IRPF', 'irpf', 0, { porciento: true, min: 0, max: 5000 }), cifra('Días de validez', 'validez', 30, { dec: 0, min: 1, max: 3650, obligatorio: true })), entrada('Condiciones para todos', { tipo: 'area', rows: 4, valor: e.condiciones || '', ayuda: 'Salen al final de cada presupuesto: forma de pago, plazos, garantías.', alSalir: (v) => guardar({ condiciones: v }) }), h('div.grupo', {}, h('span.rotulo', {}, 'Color de los documentos'), colores)),
-    bloque('carpeta', 'Copia de seguridad', h('p', {}, 'Un archivo con todos tus datos. Las contraseñas no van dentro.'), h('div.fila', {}, boton('Descargar copia', { ico: 'arrow_download', onclick: () => descargar('copia') }), app.estado.conClave ? boton('Cerrar sesión', { ico: 'sign_out', onclick: () => api('POST', 'salir', {}).then(() => location.reload(), fallo) }) : ''))));
+    bloque('condiciones', 'Presupuestos', h('div.tres', {}, cifra('IVA habitual', 'iva', 2100, { porciento: true, min: 0, max: 10000 }), cifra('Retención IRPF', 'irpf', 0, { porciento: true, min: 0, max: 5000 }), cifra('Días de validez', 'validez', 30, { dec: 0, min: 1, max: 3650, obligatorio: true })), entrada('Condiciones para todos', { tipo: 'area', rows: 4, valor: e.condiciones || '', ayuda: 'Salen al final de cada presupuesto: forma de pago, plazos, garantías.', alSalir: (v) => guardar({ condiciones: v }) }), h('div.grupo', {}, h('span.rotulo', {}, 'Color de los documentos'), colores))))));
 }

@@ -1,5 +1,5 @@
 // Clientes y tarifas.
-import { h, api, boton, botonIcono, entrada, campo, campoNumero, aviso, fallo, dialogo, buscador, vacio, esqueleto, trabajando, menu, pastilla } from './piezas.js';
+import { h, api, boton, botonIcono, entrada, campo, campoNumero, aviso, fallo, dialogo, buscador, vacio, esqueleto, trabajando, inicial, tabla, pastilla } from './piezas.js';
 import { euros } from '/comun/dinero.js';
 
 const plano = (t) => t.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
@@ -24,10 +24,10 @@ export async function clientes(caja, { q, ir, cambia }) {
     const d = dialogo({ titulo: 'Cliente nuevo', clase: 'media', contenido: h('form.dlg-cuerpo', { novalidate: true, onsubmit: async (e) => { e.preventDefault(); if (!n.campo.value.trim()) return n.error('Falta el nombre.'); await trabajando(b, 'Guardando', async () => { try { await api('POST', 'clientes', { nombre: n.campo.value, email: m.campo.value }); d.cerrar(); aviso('Cliente guardado'); repintar(); } catch (x) { fallo(x); } }); } }, n, m, h('div.fila', {}, b)) });
     n.campo.focus();
   };
-  const lista = h('div.lista');
+  const lista = tabla('t-clientes', ['Cliente', 'Correo', 'Teléfono', 'NIF']);
   const pintar = (t) => {
     const v = todos.filter((c) => plano(`${c.nombre} ${c.nif} ${c.email} ${c.telefono}`).includes(plano(t)));
-    lista.replaceChildren(...(v.length ? v.map((c) => h('button.renglon', { type: 'button', onclick: () => (borrados ? api('POST', `clientes/${c.id}/recuperar`, {}).then(() => { aviso('Cliente recuperado'); repintar(); }, fallo) : ficha(c)) }, h('span.r-principal', {}, h('strong', {}, c.nombre), h('span', {}, [c.email, c.telefono].filter(Boolean).join('  ') || 'Sin datos de contacto')), h('span.r-dato', {}, borrados ? 'Recuperar' : c.nif))) : [h('p.nada', {}, t ? `Nada con «${t}».` : 'No hay clientes eliminados.')]));
+    lista.poner(v.map((c) => h('button.renglon', { type: 'button', onclick: () => (borrados ? api('POST', `clientes/${c.id}/recuperar`, {}).then(() => { aviso('Cliente recuperado'); repintar(); }, fallo) : ficha(c)) }, inicial(c.nombre), h('span.r-principal', {}, h('strong', {}, c.nombre)), h('span.r-dato', {}, h('span', {}, c.email), h('span', {}, c.telefono), h('span', {}, borrados ? 'Recuperar' : c.nif)))), 'cliente', 'clientes', t ? `Nada con «${t}».` : 'No hay clientes eliminados.');
   };
   caja.replaceChildren(h('div.pagina', {}, h('header.cabecera', {}, h('h1', {}, 'Clientes'), boton('Añadir cliente', { ico: 'add', clase: 'principal', onclick: nuevo })),
     todos.length || borrados ? [buscador({ vacio: 'Buscar cliente', alBuscar: pintar, filtros: FILTROS, filtro: q.get('estado') || '', alFiltrar: (v) => ir('clientes', { q: { estado: v } }) }), lista] : vacio('clientes', 'Aún no hay clientes', 'Se guardan solos al hacer un presupuesto. También se pueden añadir a mano.')));

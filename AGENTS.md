@@ -62,7 +62,7 @@ Para la app. Cambia el nombre de la carpeta `datos` a `datos-anterior`: no mezcl
 - **«Hace falta Node 22.13»**: instala la versión LTS y abre una terminal nueva.
 - **Gemini dice que la clave no vale y es nueva**: puede tardar un minuto en activarse.
 - **Gmail no acepta la contraseña**: hace falta una contraseña de aplicación, https://myaccount.google.com/apppasswords, con la verificación en dos pasos activada.
-- **Outlook, Hotmail o Microsoft 365**: Microsoft no deja entrar con contraseña a otras apps. Hay que usar otro correo, o descargar el PDF y enviarlo a mano.
+- **Outlook, Hotmail o Microsoft 365**: no se entra con contraseña, sino en la página de Microsoft con un código. Si la app pide un Id., los pasos están en README.md, «Outlook y Microsoft 365». Para no pegarlo en la pantalla, vale la variable `MICROSOFT_ID`. Si avisa de «SMTP autenticado», lo activa el administrador de la empresa.
 
 ## Si la persona quiere cambiar la app
 
@@ -70,5 +70,7 @@ Para la app. Cambia el nombre de la carpeta `datos` a `datos-anterior`: no mezcl
 - El dinero va en céntimos enteros. Las cantidades, en milésimas. Los porcentajes, en centésimas.
 - La IA nunca hace las cuentas ni envía nada: prepara, y la persona revisa.
 - Lo que escribe la gente se pone en pantalla como texto, nunca como HTML.
+- El aspecto: franja azul arriba, tarjetas blancas sin sombra sobre gris, tablas con columnas, botón principal negro y el nombre dentro de cada campo. Los colores y los radios están al principio de `web/app.css`; no pongas otros sueltos.
+- Cada tarea usa su modelo (`servidor/ia.js`): uno potente para los presupuestos y uno barato para leer facturas. Se cambian en Ajustes.
 - Las instrucciones para la IA están en `servidor/presupuestos.js`, en `SISTEMA`.
 - Después de un cambio: `npm test`, arranca y prueba en el navegador lo que has tocado, en ordenador y en móvil.

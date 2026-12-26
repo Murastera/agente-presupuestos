@@ -43,7 +43,23 @@ En Linux o desde la terminal: `npm install` y `npm start`. Se abre en http://loc
 ## Qué hace falta
 
 - **Una clave de IA**, que se pega dentro de la aplicación. Vale una de estas: [Gemini](https://aistudio.google.com/apikey), [Claude](https://platform.claude.com/settings/keys) o [ChatGPT](https://platform.openai.com/api-keys). El uso va a tu cuenta.
-- **Un correo**, solo si quieres enviar desde aquí. Gmail, iCloud y Yahoo piden una contraseña de aplicación. Outlook y Microsoft 365 no permiten esta conexión: ahí se descarga el PDF y se envía a mano.
+- **Un correo**, solo si quieres enviar desde aquí. Gmail, iCloud y Yahoo piden una contraseña de aplicación. Con Outlook y Microsoft 365 se entra en la página de Microsoft ([cómo](#outlook-y-microsoft-365)).
+
+## Outlook y Microsoft 365
+
+En la app eliges «Outlook o Microsoft 365», pulsas «Entrar con Microsoft», pegas el código que sale y entras con tu cuenta. La app no ve tu contraseña.
+
+Si te pide un «Id. de la aplicación», se consigue una sola vez. No es una contraseña: solo dice a Microsoft qué aplicación pregunta.
+
+1. Entra en [entra.microsoft.com](https://entra.microsoft.com), en «Registros de aplicaciones», y pulsa «Nuevo registro». Microsoft pide para esto una cuenta de Azure.
+2. Pon un nombre, por ejemplo «Presupuestos». En tipos de cuenta, elige la opción que incluye cualquier organización y también las cuentas personales. Pulsa «Registrar».
+3. En «Autenticación», activa «Permitir flujos de clientes públicos» y guarda.
+4. Copia el «Id. de aplicación (cliente)» y pégalo en la app.
+
+Si no conecta:
+
+- **Outlook.com o Hotmail:** en la web de Outlook, en Configuración, Correo, «Reenvío e IMAP», activa el acceso IMAP.
+- **Cuenta de empresa:** el administrador tiene que activar «SMTP autenticado» en tu usuario, y a veces aprobar la aplicación. Lo explica [Microsoft](https://learn.microsoft.com/en-us/exchange/clients-and-mobile-in-exchange-online/authenticated-client-smtp-submission).
 
 ## Tus datos
 

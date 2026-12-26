@@ -1,15 +1,15 @@
 // Navegación y arranque de la pantalla.
-import { h, api, iconoColor, boton, entrada, trabajando, fallo, dialogo } from './piezas.js';
+import { h, api, icono, boton, entrada, trabajando, fallo, dialogo } from './piezas.js';
 import * as presupuestos from './presupuestos.js';
 import { clientes, tarifas } from './listas.js';
 import { ajustes } from './ajustes.js';
 
 export const app = { estado: null, async refrescar() { app.estado = await api('GET', 'estado'); return app.estado; } };
 const secciones = [
-  { id: 'presupuestos', nombre: 'Presupuestos', icono: 'presupuestos', pantalla: presupuestos.lista, ficha: presupuestos.editor },
-  { id: 'clientes', nombre: 'Clientes', icono: 'clientes', pantalla: clientes },
-  { id: 'tarifas', nombre: 'Tarifas', icono: 'tarifas', pantalla: tarifas },
-  { id: 'ajustes', nombre: 'Ajustes', icono: 'ajustes', pantalla: ajustes },
+  { id: 'presupuestos', nombre: 'Presupuestos', icono: 'document_text', pantalla: presupuestos.lista, ficha: presupuestos.editor },
+  { id: 'clientes', nombre: 'Clientes', icono: 'people', pantalla: clientes },
+  { id: 'tarifas', nombre: 'Tarifas', icono: 'tag', pantalla: tarifas },
+  { id: 'ajustes', nombre: 'Ajustes', icono: 'settings', pantalla: ajustes },
 ];
 const raiz = document.getElementById('app'), principal = h('main', { id: 'principal', tabindex: '-1' });
 let actual = null, fichaAbierta = null;
@@ -62,11 +62,13 @@ async function arrancar() {
   for (const m of app.estado.modulos) {
     const css = h('link', { rel: 'stylesheet', href: `/modulos/${m.id}/app.css` }); document.head.append(css);
     const cod = await import(`/modulos/${m.id}/app.js`);
-    secciones.splice(1, 0, { id: m.id, nombre: m.nombre, icono: m.icono, pantalla: cod.pantalla, ficha: cod.ficha });
+    secciones.splice(1, 0, { id: m.id, nombre: m.nombre, icono: m.icono || 'document_text', pantalla: cod.pantalla, ficha: cod.ficha });
   }
+  // Dos dibujos por sección: de línea, y relleno cuando estás en ella.
+  const enlaceDe = (s) => { const i = icono(s.icono); i.style.setProperty('--lleno', `url(/iconos/${s.icono}_20_filled.svg)`); return h('a', { href: '#/' + s.id }, i, h('span', {}, s.nombre)); };
   raiz.replaceChildren(
     h('a.saltar', { href: '#principal', onclick: (e) => { e.preventDefault(); principal.focus(); } }, 'Ir al contenido'),
-    h('nav', { 'aria-label': 'Secciones' }, h('div.marca', {}, h('img', { src: '/marca.svg', alt: '' }), h('span', {}, app.estado.empresa.nombre || 'Tu empresa')), secciones.map((s) => h('a', { href: '#/' + s.id }, iconoColor(s.icono), h('span', {}, s.nombre)))),
+    h('nav', { 'aria-label': 'Secciones' }, h('div.marca', {}, h('img', { src: '/marca.svg', alt: '' }), h('span', {}, app.estado.empresa.nombre || 'Tu empresa')), h('div.secciones', {}, secciones.slice(0, -1).map(enlaceDe)), enlaceDe(secciones.at(-1))),
     principal);
   addEventListener('hashchange', pintar);
   await pintar();

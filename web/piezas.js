@@ -21,6 +21,12 @@ export function icono(nombre) {
   return el;
 }
 export const iconoColor = (nombre, clase = '') => h('img.ico-color', { src: `/iconos/${nombre}.svg`, alt: '', class: clase });
+/** Círculo con las iniciales. Son adorno: no se leen en voz alta ni cuentan como texto. */
+export const inicial = (nombre) => { const t = String(nombre || '').replace(/[^\p{L}\p{N} ]/gu, '').trim().split(/\s+/).filter((x) => x.length > 2 || /^\p{Lu}/u.test(x)); return h('span.inicial', { 'aria-hidden': 'true', 'data-i': ((t[0]?.[0] || '') + (t[1]?.[0] || '')).toUpperCase() || '?', 'data-c': [...String(nombre || '')].reduce((s, c) => s + c.codePointAt(0), 0) % 4 }); };
+/** Importe con los céntimos más pequeños. */
+export const cifra = (c, moneda) => { const t = euros(c, moneda), i = t.lastIndexOf(','); return h('strong', {}, i < 0 ? t : [t.slice(0, i), h('small', {}, t.slice(i))]); };
+/** Tabla blanca con el número de filas y los nombres de las columnas encima. */
+export const tabla = (clase, columnas) => { const cuenta = h('p.cuenta', { role: 'status' }), filas = h('div'), el = h('div.lista.con-columnas', { class: clase }, cuenta, h('div.columnas-cab', { 'aria-hidden': 'true' }, columnas.map((c) => h('span', {}, c))), filas); el.poner = (v, uno, varios, nada) => { cuenta.textContent = `${v.length} ${v.length === 1 ? uno : varios}`; el.classList.toggle('sin-filas', !v.length); filas.replaceChildren(...(v.length ? v : [h('p.nada', {}, nada)])); }; return el; };
 export const boton = (texto, { ico, clase = '', ...resto } = {}) => h('button.btn', { type: 'button', class: clase, ...resto }, ico && icono(ico), h('span', {}, texto));
 export const botonIcono = (ico, nombre, resto = {}) => h('button.btn-ico', { type: 'button', 'aria-label': nombre, ...resto }, icono(ico));
 
@@ -243,8 +249,8 @@ export function buscador({ valor, alBuscar, vacio, filtros, filtro, alFiltrar, n
   const i = h('input', { type: 'search', placeholder: vacio, 'aria-label': vacio, autocomplete: 'off', oninput: () => { clearTimeout(reloj); reloj = setTimeout(() => alBuscar(i.value.trim()), 180); } });
   i.value = valor || '';
   const actual = filtros?.find((f) => f.valor === filtro && !f.titulo);
-  const b = filtros && h('button.filtro', { type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': `${nombreFiltro}${filtro ? ': ' + actual?.texto : ''}`, class: filtro ? 'puesto' : '', onclick: () => menu(b, filtros.map((f) => (f.titulo ? f : { ...f, marcado: f.valor === filtro })), alFiltrar) }, icono('filter'), h('span', {}, filtro ? actual?.texto : nombreFiltro));
-  return h('div.buscador', {}, icono('search'), i, b);
+  const b = filtros && h('button.filtro', { type: 'button', 'aria-haspopup': 'menu', 'aria-expanded': 'false', 'aria-label': `${nombreFiltro}${filtro ? ': ' + actual?.texto : ''}`, class: filtro ? 'puesto' : '', onclick: () => menu(b, filtros.map((f) => (f.titulo ? f : { ...f, marcado: f.valor === filtro })), alFiltrar) }, icono('filter'), h('span', {}, filtro ? actual?.texto : nombreFiltro), icono('chevron_down'));
+  return h('div.filtros', {}, h('label.buscador', {}, icono('search'), i), b);
 }
 
 export const esqueleto = (n = 5) => h('div.esqueleto', { 'aria-label': 'Cargando', role: 'status' }, Array.from({ length: n }, () => h('div', {}, h('i'), h('i'), h('i'))));
