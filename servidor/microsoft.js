@@ -1,6 +1,6 @@
 // Entrar en Outlook y Microsoft 365. Microsoft no acepta la contraseña por IMAP ni SMTP: la persona entra en su web
 // con un código y la app recibe un permiso, que se renueva solo.
-import { ajuste } from './datos.js';
+import { ajuste, propio } from './datos.js';
 import { Fallo } from './servidor-web.js';
 
 const PRUEBAS = process.env.MICROSOFT_PRUEBAS ? JSON.parse(process.env.MICROSOFT_PRUEBAS) : null; // solo para las pruebas automáticas
@@ -51,13 +51,14 @@ export async function canjear(id, secreto) {
   } };
 }
 
-let actual = null, enMarcha = null; // el permiso dura cerca de una hora y solo está en memoria
-const recordar = (r) => { actual = { token: r.access_token, renovar: r.refresh_token, hasta: Date.now() + (r.expires_in - 300) * 1000 }; };
+const permisos = propio(() => ({ actual: null, enMarcha: null })); // el permiso dura cerca de una hora y solo está en memoria
+const recordar = (r) => { permisos().actual = { token: r.access_token, renovar: r.refresh_token, hasta: Date.now() + (r.expires_in - 300) * 1000 }; };
 
 /** Permiso en vigor. Microsoft cambia la llave de renovar en cada uso: la nueva se guarda con `alCambiar`. */
 export async function permiso(renovar, alCambiar) {
+  const m = permisos(), { actual } = m;
   if (actual?.renovar === renovar && actual.hasta > Date.now()) return actual.token;
-  enMarcha ??= (async () => {
+  m.enMarcha ??= (async () => {
     try {
       const r = await hablar('token', { grant_type: 'refresh_token', client_id: idApp(), refresh_token: renovar, scope: PERMISOS });
       r.refresh_token ||= renovar;
@@ -67,7 +68,7 @@ export async function permiso(renovar, alCambiar) {
     } catch (e) {
       if (e.motivo) throw new Fallo('Microsoft pide que entres otra vez. Desconecta el correo en Ajustes y vuelve a conectarlo.', { codigo: 'correo-clave' });
       throw e;
-    } finally { enMarcha = null; }
+    } finally { m.enMarcha = null; }
   })();
-  return enMarcha;
+  return m.enMarcha;
 }

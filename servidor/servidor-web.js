@@ -3,7 +3,7 @@ import { createServer } from 'node:http';
 import { createHmac, timingSafeEqual, createHash } from 'node:crypto';
 import { createReadStream, statSync, realpathSync } from 'node:fs';
 import { join, extname, sep } from 'node:path';
-import { llave } from './datos.js';
+import { espacio, enEspacio, ONLINE } from './datos.js';
 
 /** Un error que se le puede enseñar a la persona. */
 export class Fallo extends Error {
@@ -12,7 +12,7 @@ export class Fallo extends Error {
 
 const TIPOS = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.mjs': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.woff2': 'font/woff2', '.wasm': 'application/wasm', '.webmanifest': 'application/manifest+json' };
-const MAXIMO = 25 * 1024 * 1024;
+const MEGAS = Number(process.env.MAXIMO_MB || 25), MAXIMO = MEGAS * 1024 * 1024;
 const rutas = [];
 const carpetasWeb = []; // [prefijo, carpeta]
 
@@ -23,6 +23,10 @@ export function ruta(metodo, camino, fn) {
 }
 export const servirCarpeta = (prefijo, carpeta) => carpetasWeb.unshift([prefijo, realpathSync(carpeta)]);
 
+/** La versión online dice aquí de quién es cada petición. */
+let deQuien = null;
+export const porVisitante = (fn) => { deQuien = fn; };
+
 /** Respuesta que no es JSON: un PDF, un Excel… */
 export class Archivo {
   constructor(datos, tipo, nombre = null, enLinea = false) { Object.assign(this, { datos, tipo, nombre, enLinea }); }
@@ -31,7 +35,7 @@ export class Archivo {
 // --- Entrada con contraseña (solo si se define CLAVE_ACCESO, obligatoria en un servidor) ---
 const CLAVE = process.env.CLAVE_ACCESO || '';
 const DIAS = 30;
-const firma = (t) => createHmac('sha256', llave).update(t + '|' + CLAVE).digest('hex');
+const firma = (t) => createHmac('sha256', espacio().llave).update(t + '|' + CLAVE).digest('hex');
 const iguales = (a, b) => timingSafeEqual(createHash('sha256').update(a).digest(), createHash('sha256').update(b).digest());
 function dentro(req) {
   if (!CLAVE) return true;
@@ -55,7 +59,7 @@ function leerCuerpo(req) {
     const trozos = []; let n = 0;
     req.on('data', (t) => {
       n += t.length;
-      if (n > MAXIMO) { mal(new Fallo('El archivo pesa más de 25 MB.', { estado: 413 })); req.pause(); } else trozos.push(t);
+      if (n > MAXIMO) { mal(new Fallo(`El archivo pesa más de ${MEGAS} MB.`, { estado: 413 })); req.pause(); } else trozos.push(t);
     });
     req.on('end', () => ok(Buffer.concat(trozos)));
     req.on('error', mal);
@@ -97,7 +101,7 @@ export function arrancar({ puerto, direccion }) {
       const url = new URL(req.url, 'http://app');
       const camino = decodeURIComponent(url.pathname);
       // En el ordenador solo se entra por localhost: una web ajena no puede hacerse pasar por la app.
-      if (!CLAVE && !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host)) throw new Fallo('Dirección no permitida.', { estado: 403 });
+      if (ONLINE ? host !== process.env.DOMINIO : !CLAVE && !/^(localhost|127\.0\.0\.1|\[::1\])(:\d+)?$/.test(host)) throw new Fallo('Dirección no permitida.', { estado: 403 });
       if (!camino.startsWith('/api/')) return servirArchivo(req, res, camino);
       if (req.method !== 'GET') {
         const origen = req.headers.origin;
@@ -105,6 +109,8 @@ export function arrancar({ puerto, direccion }) {
       }
       if (camino === '/api/salud') return responder(res, 200, { bien: true });
       if (camino !== '/api/entrar' && !dentro(req)) throw new Fallo('Hace falta la contraseña.', { estado: 401, codigo: 'entrar' });
+      if (ONLINE && !deQuien) throw new Error('Falta el módulo online.');
+      const suyo = deQuien ? deQuien({ req, res, camino }) : espacio();
       for (const r of rutas) {
         const m = r.metodo === req.method && r.patron.exec(camino);
         if (!m) continue;
@@ -116,7 +122,7 @@ export function arrancar({ puerto, direccion }) {
             try { cuerpo = cuerpo.length ? JSON.parse(cuerpo.toString('utf8')) : {}; } catch { throw new Fallo('Los datos no se entienden.'); }
           }
         }
-        const salida = await r.fn({ params, consulta: url.searchParams, cuerpo, req, res });
+        const salida = await enEspacio(suyo, () => r.fn({ params, consulta: url.searchParams, cuerpo, req, res }));
         if (salida instanceof Archivo) {
           const nombre = salida.nombre && encodeURIComponent(salida.nombre);
           res.writeHead(200, { 'Content-Type': salida.tipo, 'Cache-Control': 'no-store', 'Content-Length': salida.datos.length,

@@ -1,7 +1,7 @@
 // El correo de la empresa: conectar, probar y enviar.
 import { Readable } from 'node:stream';
 import nodemailer from 'nodemailer';
-import { ajuste, guardarAjuste, secreto, guardarSecreto } from './datos.js';
+import { ajuste, guardarAjuste, secreto, guardarSecreto, propio, ONLINE } from './datos.js';
 import { Fallo } from './servidor-web.js';
 import * as microsoft from './microsoft.js';
 
@@ -11,7 +11,7 @@ export const BUZONES = {
   icloud: { nombre: 'iCloud', smtp: ['smtp.mail.me.com', 587], imap: ['imap.mail.me.com', 993] },
   yahoo: { nombre: 'Yahoo', smtp: ['smtp.mail.yahoo.com', 465], imap: ['imap.mail.yahoo.com', 993] },
 };
-export const PROVEEDORES_CORREO = [['gmail', 'Gmail'], ['microsoft', 'Outlook o Microsoft 365'], ...Object.entries(BUZONES).slice(1).map(([id, b]) => [id, b.nombre])];
+export const PROVEEDORES_CORREO = [['gmail', 'Gmail'], ['microsoft', 'Outlook o Microsoft 365'], ...Object.entries(BUZONES).slice(1).map(([id, b]) => [id, b.nombre]), ...(ONLINE ? [] : [['otro', 'Otro']])];
 export const correoValido = (t) => /^[^\s@<>,;"]+@[^\s@<>,;"]+\.[^\s@<>,;"]{2,}$/.test(t);
 
 const comprobaciones = []; // lo que añaden las ampliaciones: probar también la entrada del correo
@@ -60,25 +60,25 @@ async function probarYGuardar(c, acceso, secretoNuevo) {
 }
 
 // ---------- Outlook y Microsoft 365: se entra en su web con un código ----------
-let entrada = null; // la que está a medias
+const medias = propio(() => ({ entrada: null })); // la que está a medias
 export async function empezarMicrosoft(id) {
   id = String(id || '').trim() || microsoft.idApp();
   if (!microsoft.idValido(id)) throw new Fallo('Ese Id. no está completo. Son 36 letras y números, con guiones.', { codigo: 'microsoft-id' });
-  const { secreto: propio, ...ver } = await microsoft.pedirCodigo(id);
-  entrada = { id, propio, cuenta: null };
+  const { secreto: codigo, ...ver } = await microsoft.pedirCodigo(id);
+  medias().entrada = { id, codigo, cuenta: null };
   return ver;
 }
 /** Devuelve true cuando la cuenta queda conectada. Si la prueba falla, se puede repetir sin entrar otra vez. */
 export async function seguirMicrosoft() {
-  const mia = entrada;
+  const m = medias(), mia = m.entrada;
   if (!mia) throw new Fallo('El código ya no vale. Pide otro.', { codigo: 'microsoft' });
-  try { mia.cuenta ??= await microsoft.canjear(mia.id, mia.propio); } catch (e) { if (e.motivo) entrada = null; throw e; }
+  try { mia.cuenta ??= await microsoft.canjear(mia.id, mia.codigo); } catch (e) { if (e.motivo) m.entrada = null; throw e; }
   if (!mia.cuenta) return false;
   const { cuenta, token, renovar } = mia.cuenta;
-  if (!correoValido(cuenta.direccion) || !renovar) { entrada = null; throw new Fallo('Esa cuenta de Microsoft no tiene un correo que se pueda usar.', { codigo: 'microsoft' }); }
+  if (!correoValido(cuenta.direccion) || !renovar) { m.entrada = null; throw new Fallo('Esa cuenta de Microsoft no tiene un correo que se pueda usar.', { codigo: 'microsoft' }); }
   await probarYGuardar(cuenta, { token }, renovar);
   if (mia.id !== microsoft.idApp()) guardarAjuste('microsoft-id', mia.id);
-  entrada = null;
+  m.entrada = null;
   return true;
 }
 
@@ -86,7 +86,9 @@ export async function conectarCorreo(d) {
   const direccion = String(d.direccion || '').trim().toLowerCase();
   if (!correoValido(direccion)) throw new Fallo('Esa dirección de correo no está completa.', { codigo: 'direccion' });
   if (d.proveedor === 'microsoft') throw new Fallo('Con Microsoft se entra desde su página, sin contraseña.', { codigo: 'direccion' });
-  const fijo = BUZONES[d.proveedor];
+  const fijo = Object.hasOwn(BUZONES, d.proveedor) ? BUZONES[d.proveedor] : null;
+  // Online no se conecta a cualquier servidor: serviría para mirar la red desde aquí.
+  if (ONLINE && !fijo) throw new Fallo('En la versión online solo se conectan los correos de la lista. Instalada en tu ordenador, cualquiera.', { codigo: 'direccion' });
   const servidor = (par, nombre) => {
     const [host, puerto] = [String(par?.[0] || '').trim(), Number(par?.[1])];
     if (!/^[a-z0-9.-]+$/i.test(host) || !Number.isInteger(puerto) || puerto < 1 || puerto > 65535) throw new Fallo(`Falta el servidor de ${nombre} o su puerto.`, { codigo: 'servidor' });

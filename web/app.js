@@ -12,6 +12,7 @@ const secciones = [
   { id: 'ajustes', nombre: 'Ajustes', icono: 'settings', pantalla: ajustes },
 ];
 const raiz = document.getElementById('app'), principal = h('main', { id: 'principal', tabindex: '-1' });
+const alPintar = []; // ampliaciones sin sección propia
 let actual = null, fichaAbierta = null;
 
 export function leerRuta() {
@@ -57,12 +58,13 @@ function entrar() {
 async function arrancar() {
   const r = await fetch('/api/estado', { headers: { 'X-App': '1' } }).catch(() => null);
   if (r?.status === 401) return entrar();
-  if (!r?.ok) { raiz.replaceChildren(h('div.vacio', {}, h('h2', {}, 'La app no responde'), h('p', {}, 'Comprueba que sigue abierta y recarga la página.'), boton('Recargar', { clase: 'principal', onclick: () => location.reload() }))); return; }
+  if (!r?.ok) { raiz.replaceChildren(h('div.vacio', {}, h('h2', {}, 'La app no responde'), h('p', {}, r?.headers.get('content-type')?.includes('json') ? (await r.json()).error : 'Comprueba que sigue abierta y recarga la página.'), boton('Recargar', { clase: 'principal', onclick: () => location.reload() }))); return; }
   app.estado = await r.json();
   for (const m of app.estado.modulos) {
     const css = h('link', { rel: 'stylesheet', href: `/modulos/${m.id}/app.css` }); document.head.append(css);
     const cod = await import(`/modulos/${m.id}/app.js`);
-    secciones.splice(1, 0, { id: m.id, nombre: m.nombre, icono: m.icono || 'document_text', pantalla: cod.pantalla, ficha: cod.ficha });
+    if (cod.iniciar) alPintar.push(cod.iniciar);
+    if (cod.pantalla) secciones.splice(1, 0, { id: m.id, nombre: m.nombre, icono: m.icono || 'document_text', pantalla: cod.pantalla, ficha: cod.ficha });
   }
   // Dos dibujos por sección: de línea, y relleno cuando estás en ella.
   const enlaceDe = (s) => { const i = icono(s.icono); i.style.setProperty('--lleno', `url(/iconos/${s.icono}_20_filled.svg)`); return h('a', { href: '#/' + s.id }, i, h('span', {}, s.nombre)); };
@@ -70,6 +72,7 @@ async function arrancar() {
     h('a.saltar', { href: '#principal', onclick: (e) => { e.preventDefault(); principal.focus(); } }, 'Ir al contenido'),
     h('nav', { 'aria-label': 'Secciones' }, h('div.marca', {}, h('img', { src: '/marca.svg', alt: '' }), h('span', {}, app.estado.empresa.nombre || 'Tu empresa')), h('div.secciones', {}, secciones.slice(0, -1).map(enlaceDe)), enlaceDe(secciones.at(-1))),
     principal);
+  for (const f of alPintar) f({ app, raiz });
   addEventListener('hashchange', pintar);
   await pintar();
 }

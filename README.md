@@ -4,6 +4,8 @@ Cuentas el trabajo con tus palabras y la IA te prepara el presupuesto. Lo revisa
 
 ![Un presupuesto abierto en la aplicación](capturas/presupuesto.png)
 
+**[Pruébala en el navegador](https://facturas.keyn.cloud)**, sin instalar nada y sin registro. Trae un ejemplo hecho y se borra todo a las 24 horas.
+
 ## Instalarla con una IA
 
 Pega esto en una IA que pueda trabajar en tu ordenador, como Claude Code, Codex o Antigravity:

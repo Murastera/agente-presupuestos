@@ -4,6 +4,8 @@ La persona que te lo pide puede no saber de informática. Háblale en su idioma,
 
 **Qué es:** una app web que prepara presupuestos con IA. Node.js y SQLite, sin compilar nada. Los datos se quedan en la carpeta `datos/`.
 
+**Si solo quiere verla:** https://facturas.keyn.cloud, sin instalar nada. Es una prueba que se borra a las 24 horas; para trabajar se instala.
+
 **Nunca:**
 - pidas en el chat la clave de la IA ni la contraseña del correo. La persona las pega dentro de la app.
 - borres ni sobrescribas la carpeta `datos/` ni el archivo `.env`.
@@ -116,4 +118,5 @@ Para la app. Cambia el nombre de la carpeta `datos` a `datos-anterior`: no mezcl
 - El aspecto: franja azul arriba, tarjetas blancas sin sombra sobre gris, tablas con columnas, botón principal negro y el nombre dentro de cada campo. Los colores y los radios están al principio de `web/app.css`; no pongas otros sueltos.
 - El modelo está en `servidor/ia.js`: el pequeño de cada proveedor, que basta para presupuestos y facturas y cuesta poco. Con Claude es Haiku 5.5. Si a alguien se le queda corto, en Ajustes, «Modelo», puede escribir `claude-sonnet-5-6`.
 - Las instrucciones para la IA están en `servidor/presupuestos.js`, en `SISTEMA`.
+- Los datos, la llave y lo que vive en memoria son de un «espacio» (`servidor/datos.js`). Instalada hay uno solo; la versión de prueba abre uno por visitante. Lo que guardes en memoria, con `propio()`.
 - Después de un cambio: `npm test`, arranca y prueba en el navegador lo que has tocado, en ordenador y en móvil.

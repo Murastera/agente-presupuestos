@@ -16,7 +16,7 @@ export function panelIA(alConectar) {
       caja.replaceChildren(h('p.conectado', {}, icono('checkmark_circle'), `Conectada con ${ia.nombre}`), c, h('div.fila', {}, boton('Desconectar', { onclick: async () => { try { poner(await api('DELETE', 'ia')); pintar(); aviso('IA desconectada'); } catch (e) { fallo(e); } } })));
       return;
     }
-    const clave = entrada('Clave de la IA', { tipo: 'password', autocomplete: 'off', vacio: 'Pega aquí la clave', ayuda: 'Se guarda cifrada en este ordenador o servidor. Cada uso va a tu cuenta.' });
+    const clave = entrada('Clave de la IA', { tipo: 'password', autocomplete: 'off', vacio: 'Pega aquí la clave', ayuda: app.estado.online ? 'Se guarda cifrada y se borra con la prueba. Cada uso va a tu cuenta.' : 'Se guarda cifrada en este ordenador o servidor. Cada uso va a tu cuenta.' });
     const b = boton('Conectar IA', { clase: 'principal', type: 'submit' });
     caja.replaceChildren(
       h('p', {}, 'La app trabaja con tu propia cuenta de IA. Elige una, crea una clave y pégala.'),
@@ -76,7 +76,7 @@ export function panelCorreo(alConectar) {
     }
     let proveedor = 'gmail', elegido = false;
     const dir = entrada('Tu correo', { tipo: 'email', autocomplete: 'off', vacio: 'hola@tuempresa.es' });
-    const cual = selector(proveedor, [...app.estado.buzones, ['otro', 'Otro']], (v) => { proveedor = v; elegido = true; ayudar(); }, { nombre: 'Proveedor de correo' });
+    const cual = selector(proveedor, app.estado.buzones, (v) => { proveedor = v; elegido = true; ayudar(); }, { nombre: 'Proveedor de correo' });
     const clave = entrada('Contraseña', { tipo: 'password', autocomplete: 'off' });
     const salida = entrada('Servidor de salida (SMTP)', { vacio: 'smtp.ejemplo.es' }), pSalida = entrada('Puerto', { valor: '465', inputmode: 'numeric' }), llega = entrada('Servidor de entrada (IMAP)', { vacio: 'imap.ejemplo.es' }), pLlega = entrada('Puerto', { valor: '993', inputmode: 'numeric' });
     const idMs = entrada('Id. de la aplicación en Microsoft', { autocomplete: 'off', spellcheck: 'false', vacio: '00000000-0000-0000-0000-000000000000', ayuda: 'Solo hace falta la primera vez.' }), pideId = h('div.grupo', {}, idMs, enlace(GUIA_MICROSOFT, 'Cómo conseguirlo'));

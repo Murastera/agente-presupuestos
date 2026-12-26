@@ -9,7 +9,7 @@ const F = join(import.meta.dirname, 'fuentes'); // en TTF: pdfkit falla con WOFF
 const TINTA = '#0b1020', GRIS = '#4b5266', RAYA = '#d6deee';
 export const fechaCorta = (f) => f.split('-').reverse().join('/');
 export function sumarDias(f, dias) { const d = new Date(f + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + dias); return d.toISOString().slice(0, 10); }
-export const archivoLogo = join(carpeta, 'logo.png');
+export const archivoLogo = () => join(carpeta(), 'logo.png');
 
 export function pdfPresupuesto(p, empresa) {
   return new Promise((ok, mal) => {
@@ -25,7 +25,7 @@ export function pdfPresupuesto(p, empresa) {
 
     // Cabecera
     let y = 50, yIzq = y;
-    if (existsSync(archivoLogo)) { try { doc.image(archivoLogo, X, y, { fit: [170, 54] }); yIzq = y + 64; } catch { /* logo ilegible */ } }
+    if (existsSync(archivoLogo())) { try { doc.image(archivoLogo(), X, y, { fit: [170, 54] }); yIzq = y + 64; } catch { /* logo ilegible */ } }
     yIzq = t(empresa.nombre || '', X, yIzq, { f: 'b', s: 12, w: 260 });
     const datosEmpresa = [empresa.nif, empresa.direccion, empresa.telefono, empresa.email, empresa.web].filter(Boolean).join('\n');
     if (datosEmpresa) yIzq = t(datosEmpresa, X, yIzq + 2, { c: GRIS, s: 9, w: 260 });
